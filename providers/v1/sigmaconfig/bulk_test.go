@@ -27,7 +27,7 @@ import (
 	esv1 "github.com/external-secrets/external-secrets/apis/externalsecrets/v1"
 )
 
-func TestGetSecretMap(t *testing.T) { // U-26, U-27
+func TestGetSecretMap(t *testing.T) {
 	params := append(defaultParams(),
 		fakeParam{name: "json_list", value: new(`["a","b"]`)},
 		fakeParam{name: "broken_json", value: new(`{"a":`)},
@@ -68,7 +68,7 @@ func TestGetSecretMap(t *testing.T) { // U-26, U-27
 	}
 }
 
-func TestGetAllSecrets(t *testing.T) { // U-28, U-29
+func TestGetAllSecrets(t *testing.T) {
 	params := append(defaultParams(),
 		fakeParam{name: "db_url", value: new("postgres://fictional-host/db")},
 		fakeParam{name: "db host/primary", value: new("fictional-host")},
@@ -89,7 +89,7 @@ func TestGetAllSecrets(t *testing.T) { // U-28, U-29
 	}
 }
 
-func TestGetAllSecretsUnsupported(t *testing.T) { // U-30
+func TestGetAllSecretsUnsupported(t *testing.T) {
 	c := newTestClient(t, newFakeAPI(t, defaultParams()...), newTestCaches(), nil)
 	ctx := context.Background()
 	path := "secrets/"
@@ -114,7 +114,7 @@ func TestGetAllSecretsUnsupported(t *testing.T) { // U-30
 	}
 }
 
-func TestGetAllSecretsTemplateError(t *testing.T) { // U-60 (bulk half), P-18
+func TestGetAllSecretsTemplateError(t *testing.T) {
 	params := append(defaultParams(), fakeParam{name: "pool_size", template: true})
 	c := newTestClient(t, newFakeAPI(t, params...), newTestCaches(), nil)
 	_, err := c.GetAllSecrets(context.Background(), esv1.ExternalSecretFind{Name: &esv1.FindName{RegExp: ".*"}})
@@ -133,7 +133,7 @@ func TestGetAllSecretsExternalError(t *testing.T) {
 	assertNoLeak(t, err)
 }
 
-func TestAllReadsShareOneEntry(t *testing.T) { // U-71
+func TestAllReadsShareOneEntry(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	caches := newTestCaches()
 	ctx := context.Background()

@@ -66,7 +66,7 @@ func TestValidateStore(t *testing.T) {
 		{
 			name: "valid with explicit https server",
 			store: makeStore(esv1.SecretStoreKind, func(p *esv1.SigmaConfigProvider) {
-				p.Server = "https://api.staging.cloudtruth.io"
+				p.Server = "https://api.example.com"
 			}),
 		},
 		{

@@ -167,7 +167,7 @@ func newHTTPClient(ctx context.Context, spec *esv1.SigmaConfigProvider, storeKin
 	return &http.Client{Transport: transport, Timeout: requestTimeout}, nil
 }
 
-// userAgent is "external-secrets/<version> sigmaconfig-provider" (FR-14).
+// userAgent is "external-secrets/<version> sigmaconfig-provider", so Sigma Config can tell ESO traffic apart.
 func userAgent() string {
 	version := "dev"
 	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {

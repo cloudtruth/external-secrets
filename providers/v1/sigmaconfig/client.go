@@ -94,7 +94,7 @@ func (c *secretsClient) GetSecret(ctx context.Context, ref esv1.ExternalSecretDa
 }
 
 // lookup finds one parameter in the bulk snapshot, falling back to a by-name read when the
-// bulk read fails on a template error elsewhere in the project (FR-11).
+// bulk read fails on a template error elsewhere in the project.
 func (c *secretsClient) lookup(ctx context.Context, tag, name string) (*paramValue, error) {
 	snap := c.bulk(ctx, tag)
 	if snap.err == nil {

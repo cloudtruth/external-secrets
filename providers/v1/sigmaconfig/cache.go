@@ -27,7 +27,8 @@ import (
 )
 
 const (
-	// cacheTTL is fixed by the PRD: every store costs at most one bulk fetch per 30 s.
+	// cacheTTL is fixed, not configurable: each store costs at most one bulk fetch per 30 s,
+	// which keeps it well inside the organization's shared API budget.
 	cacheTTL = 30 * time.Second
 	// cacheMaxEntries bounds memory; the oldest entry is evicted first.
 	cacheMaxEntries = 256

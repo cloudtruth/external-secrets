@@ -23,10 +23,9 @@ import (
 
 // Environment variables the suite reads. Keys are never read from files or flags.
 const (
-	envServer       = "SIGMA_CONFIG_SERVER"
-	envAPIKey       = "SIGMA_CONFIG_API_KEY"         // a Contributor key for the test organization
-	envNoGrantKey   = "SIGMA_CONFIG_NOGRANT_API_KEY" // a key with no grant on the access-controlled project
-	defaultE2EServe = "https://api.staging.cloudtruth.io"
+	envServer     = "SIGMA_CONFIG_SERVER"          // the API of the test environment, https only
+	envAPIKey     = "SIGMA_CONFIG_API_KEY"         // a Contributor key for the test organization
+	envNoGrantKey = "SIGMA_CONFIG_NOGRANT_API_KEY" // a key with no grant on the access-controlled project
 )
 
 type config struct {
@@ -35,17 +34,17 @@ type config struct {
 	noGrantKey string
 }
 
-// loadConfig returns the suite configuration and, when a key is missing, the reason to skip.
+// loadConfig returns the suite configuration and, when the server or a key is missing, the reason to skip.
 func loadConfig() (*config, string) {
 	cfg := &config{
 		server:     strings.TrimRight(os.Getenv(envServer), "/"),
 		apiKey:     os.Getenv(envAPIKey),
 		noGrantKey: os.Getenv(envNoGrantKey),
 	}
-	if cfg.server == "" {
-		cfg.server = defaultE2EServe
-	}
 	var missing []string
+	if cfg.server == "" {
+		missing = append(missing, envServer)
+	}
 	if cfg.apiKey == "" {
 		missing = append(missing, envAPIKey)
 	}
@@ -53,7 +52,7 @@ func loadConfig() (*config, string) {
 		missing = append(missing, envNoGrantKey)
 	}
 	if len(missing) > 0 {
-		return nil, "sigmaconfig e2e skipped: set " + strings.Join(missing, " and ") + " to run it against a Sigma Config test organization"
+		return nil, "sigmaconfig e2e skipped: set " + strings.Join(missing, ", ") + " to run it against a Sigma Config test organization"
 	}
 	return cfg, ""
 }

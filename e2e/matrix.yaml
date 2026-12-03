@@ -178,8 +178,8 @@ areas:
     enabled: true
 
   # Sigma Config runs against a live, vendor-run test organization whose keys are
-  # not repo secrets, so this leg is off in CI. The suite skips without
-  # SIGMA_CONFIG_API_KEY and SIGMA_CONFIG_NOGRANT_API_KEY and is run locally.
+  # not repo secrets, so this leg is off in CI. The suite skips without SIGMA_CONFIG_SERVER,
+  # SIGMA_CONFIG_API_KEY and SIGMA_CONFIG_NOGRANT_API_KEY, and is run locally.
   - name: sigmaconfig
     suite: provider
     labels: "sigmaconfig && !managed"

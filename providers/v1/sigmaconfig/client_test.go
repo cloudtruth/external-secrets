@@ -70,39 +70,39 @@ func TestRequestShape(t *testing.T) {
 		t.Fatal("no requests recorded")
 	}
 	for _, r := range reqs {
-		if r.method != http.MethodGet { // U-03
+		if r.method != http.MethodGet {
 			t.Errorf("non-GET request: %s %s", r.method, r.path)
 		}
-		if got := r.header.Get("Authorization"); got != "Api-Key "+testAPIKey { // U-01
+		if got := r.header.Get("Authorization"); got != "Api-Key "+testAPIKey {
 			t.Errorf("Authorization header = %q", got)
 		}
-		ua := r.header.Get("User-Agent") // U-02
+		ua := r.header.Get("User-Agent")
 		if !strings.HasPrefix(ua, "external-secrets/") || !strings.HasSuffix(ua, " sigmaconfig-provider") {
 			t.Errorf("User-Agent = %q", ua)
 		}
-		for _, banned := range []string{"values", "as_of", "immediate_parameters"} { // U-06
+		for _, banned := range []string{"values", "as_of", "immediate_parameters"} {
 			if r.query.Has(banned) {
 				t.Errorf("%s sent %q", r.path, banned)
 			}
 		}
 		if strings.HasSuffix(r.path, "/parameters/") {
-			if r.query.Get("mask_secrets") != "false" { // U-04
+			if r.query.Get("mask_secrets") != "false" {
 				t.Errorf("mask_secrets = %q", r.query.Get("mask_secrets"))
 			}
-			if r.query.Get("environment") != testEnv || r.query.Get("page_size") != "1000" { // U-05
+			if r.query.Get("environment") != testEnv || r.query.Get("page_size") != "1000" {
 				t.Errorf("parameter query = %v", r.query)
 			}
-			if r.path != "/api/v1/projects/"+testProjectID+"/parameters/" { // U-08
+			if r.path != "/api/v1/projects/"+testProjectID+"/parameters/" {
 				t.Errorf("parameters path = %s", r.path)
 			}
 		}
 	}
-	if f.count("/api/v1/projects/") == 0 || reqs[0].path != "/api/v1/projects/" || reqs[0].query.Get("name") != testProject { // U-08
+	if f.count("/api/v1/projects/") == 0 || reqs[0].path != "/api/v1/projects/" || reqs[0].query.Get("name") != testProject {
 		t.Errorf("first request should resolve the project by name, got %s?%s", reqs[0].path, reqs[0].query.Encode())
 	}
 }
 
-func TestTagQuery(t *testing.T) { // U-07
+func TestTagQuery(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	c := newTestClient(t, f, newTestCaches(), func(s *esv1.SigmaConfigProvider) { s.Tag = "release-2026-09" })
 	got, err := get(t, c, esv1.ExternalSecretDataRemoteRef{Key: "feature_flags"})
@@ -123,7 +123,7 @@ func TestTagQuery(t *testing.T) { // U-07
 	}
 }
 
-func TestPagination(t *testing.T) { // U-09
+func TestPagination(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	f.pageSize = 2
 	c := newTestClient(t, f, newTestCaches(), nil)
@@ -154,14 +154,14 @@ func TestPaginationRefusesForeignNext(t *testing.T) {
 	}
 }
 
-func TestNonHTTPSRefused(t *testing.T) { // U-10
+func TestNonHTTPSRefused(t *testing.T) {
 	_, err := newClient(testSpec(func(s *esv1.SigmaConfigProvider) { s.Server = "http://api.cloudtruth.io" }), testAPIKey, nil, nil)
 	if !errors.Is(err, errInsecureServer) {
 		t.Fatalf("expected errInsecureServer, got %v", err)
 	}
 }
 
-func TestMetricsPerCall(t *testing.T) { // U-11, U-81
+func TestMetricsPerCall(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	c := newTestClient(t, f, newTestCaches(), func(s *esv1.SigmaConfigProvider) { s.Tag = "release-2026-09" })
 	before := apiCallCounts(t)
@@ -230,16 +230,16 @@ func TestGetSecret(t *testing.T) {
 		wantNone bool
 		wantErr  string
 	}{
-		{name: "U-20 exact name", ref: esv1.ExternalSecretDataRemoteRef{Key: "db_password"}, want: dbPassword},
-		{name: "U-20 case sensitive", ref: esv1.ExternalSecretDataRemoteRef{Key: "DB_PASSWORD"}, wantNone: true},
-		{name: "U-22 property string", ref: esv1.ExternalSecretDataRemoteRef{Key: "stripe", Property: "secret_key"}, want: "fictional-sk"},
-		{name: "U-22 property object", ref: esv1.ExternalSecretDataRemoteRef{Key: "stripe", Property: "limits"}, want: `{"daily":5}`},
-		{name: "U-22 property missing", ref: esv1.ExternalSecretDataRemoteRef{Key: "stripe", Property: "nope"}, wantErr: `property "nope" not found in parameter "stripe"`},
-		{name: "U-23 absent name", ref: esv1.ExternalSecretDataRemoteRef{Key: "no_such_param"}, wantNone: true},
-		{name: "U-24 null value", ref: esv1.ExternalSecretDataRemoteRef{Key: "dev_only"}, wantNone: true},
-		{name: "U-21 no entry for environment", ref: esv1.ExternalSecretDataRemoteRef{Key: "not_in_env"}, wantNone: true},
-		{name: "U-25 integer stays a string", ref: esv1.ExternalSecretDataRemoteRef{Key: "max_connections"}, want: "25"},
-		{name: "U-62 external error", ref: esv1.ExternalSecretDataRemoteRef{Key: "aws_pulled"}, wantErr: "AccessDenied"},
+		{name: "exact name", ref: esv1.ExternalSecretDataRemoteRef{Key: "db_password"}, want: dbPassword},
+		{name: "name is case sensitive", ref: esv1.ExternalSecretDataRemoteRef{Key: "DB_PASSWORD"}, wantNone: true},
+		{name: "property with a string value", ref: esv1.ExternalSecretDataRemoteRef{Key: "stripe", Property: "secret_key"}, want: "fictional-sk"},
+		{name: "property with an object value", ref: esv1.ExternalSecretDataRemoteRef{Key: "stripe", Property: "limits"}, want: `{"daily":5}`},
+		{name: "missing property", ref: esv1.ExternalSecretDataRemoteRef{Key: "stripe", Property: "nope"}, wantErr: `property "nope" not found in parameter "stripe"`},
+		{name: "absent name is missing", ref: esv1.ExternalSecretDataRemoteRef{Key: "no_such_param"}, wantNone: true},
+		{name: "null value is missing", ref: esv1.ExternalSecretDataRemoteRef{Key: "dev_only"}, wantNone: true},
+		{name: "no value entry for the environment is missing", ref: esv1.ExternalSecretDataRemoteRef{Key: "not_in_env"}, wantNone: true},
+		{name: "integer stays a string", ref: esv1.ExternalSecretDataRemoteRef{Key: "max_connections"}, want: "25"},
+		{name: "failed external pull is an error", ref: esv1.ExternalSecretDataRemoteRef{Key: "aws_pulled"}, wantErr: "AccessDenied"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -262,7 +262,7 @@ func TestGetSecret(t *testing.T) {
 	}
 }
 
-func TestReadOnlyAndUnsupported(t *testing.T) { // U-30, U-31
+func TestReadOnlyAndUnsupported(t *testing.T) {
 	c := newTestClient(t, newFakeAPI(t), newTestCaches(), nil)
 	ctx := context.Background()
 	if err := c.PushSecret(ctx, nil, nil); !errors.Is(err, errReadOnly) {
@@ -291,16 +291,20 @@ func TestValidate(t *testing.T) {
 		setup   func(*fakeAPI)
 		wantErr string
 	}{
-		{name: "U-44 all exist", mutate: func(s *esv1.SigmaConfigProvider) { s.Tag = "release-2026-09" }},
-		{name: "U-45 bad key", setup: func(f *fakeAPI) {
+		{name: "project, environment and tag exist", mutate: func(s *esv1.SigmaConfigProvider) { s.Tag = "release-2026-09" }},
+		{name: "bad key", setup: func(f *fakeAPI) {
 			f.override = func(w http.ResponseWriter, _ *http.Request, _ int) bool {
 				writeJSON(w, http.StatusUnauthorized, map[string]string{"detail": "Invalid Api-Key."})
 				return true
 			}
 		}, wantErr: `authentication failed (HTTP 401): check the API key in Secret "sigma-config-api-key", key "api-key"`},
-		{name: "U-45 project", mutate: func(s *esv1.SigmaConfigProvider) { s.Project = "restricted-ledger" }, wantErr: `project "restricted-ledger": project not found or not visible to this API key`},
-		{name: "U-45 environment", mutate: func(s *esv1.SigmaConfigProvider) { s.Environment = "staging" }, wantErr: `environment "staging" not found`},
-		{name: "U-45 tag", mutate: func(s *esv1.SigmaConfigProvider) { s.Tag = "no-such-tag" }, wantErr: `tag "no-such-tag" not found in environment "production"`},
+		{
+			name:    "project not visible",
+			mutate:  func(s *esv1.SigmaConfigProvider) { s.Project = "restricted-ledger" },
+			wantErr: `project "restricted-ledger": project not found or not visible to this API key`,
+		},
+		{name: "environment not found", mutate: func(s *esv1.SigmaConfigProvider) { s.Environment = "staging" }, wantErr: `environment "staging" not found`},
+		{name: "tag not found", mutate: func(s *esv1.SigmaConfigProvider) { s.Tag = "no-such-tag" }, wantErr: `tag "no-such-tag" not found in environment "production"`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -324,7 +328,7 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-func TestDefaults(t *testing.T) { // U-46
+func TestDefaults(t *testing.T) {
 	c, err := newClient(testSpec(func(s *esv1.SigmaConfigProvider) { s.Environment = "" }), testAPIKey, nil, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -349,16 +353,21 @@ func TestErrorMapping(t *testing.T) {
 		wantErr  string
 		wantReqs int // parameter-list requests expected, 0 = don't check
 	}{
-		{name: "U-53 as_of and tag", respond: []resp{{status: 400, json: map[string]string{"detail": "Cannot specify `as_of` and `tag` together."}}}, wantErr: "provider bug"},
-		{name: "U-54 401", respond: []resp{{status: 401, json: map[string]string{"detail": "Invalid Api-Key."}}}, wantErr: `key "api-key"`},
-		{name: "U-55 403 JSON", respond: []resp{{status: 403, json: map[string]string{"detail": "You do not have permission to perform this action."}}}, wantErr: "role and grants", wantReqs: 1},
-		{name: "U-56 403 HTML", respond: []resp{{status: 403, html: true}}, wantErr: "blocked before reaching Sigma Config", wantReqs: 1},
-		{name: "U-57 environment", respond: []resp{{status: 404, json: map[string]string{"detail": "Environment(s) not found: production"}}}, wantErr: `environment "production" not found`},
-		{name: "U-63 429", respond: []resp{{status: 429, json: map[string]string{"detail": "Request was throttled."}, retryAfter: "120"}}, wantErr: "Retry-After: 120", wantReqs: 1},
-		{name: "U-64 502 then 200", respond: []resp{{status: 502, html: true}, {status: 200}}, wantReqs: 2},
-		{name: "U-65 503 twice", respond: []resp{{status: 503, html: true}}, wantErr: "HTTP 503 Service Unavailable", wantReqs: 2},
-		{name: "U-67 other 4xx", respond: []resp{{status: 409, json: map[string]string{"detail": "Conflict."}}}, wantErr: "HTTP 409", wantReqs: 1},
-		{name: "U-68 non-JSON body", respond: []resp{{status: 500, html: true}}, wantErr: "HTTP 500 Internal Server Error", wantReqs: 1},
+		{name: "400 as_of and tag is a provider bug", respond: []resp{{status: 400, json: map[string]string{"detail": "Cannot specify `as_of` and `tag` together."}}}, wantErr: "provider bug"},
+		{name: "401 names the key selector", respond: []resp{{status: 401, json: map[string]string{"detail": "Invalid Api-Key."}}}, wantErr: `key "api-key"`},
+		{
+			name:     "403 JSON body is a permission error",
+			respond:  []resp{{status: 403, json: map[string]string{"detail": "You do not have permission to perform this action."}}},
+			wantErr:  "role and grants",
+			wantReqs: 1,
+		},
+		{name: "403 HTML body is an edge block", respond: []resp{{status: 403, html: true}}, wantErr: "blocked before reaching Sigma Config", wantReqs: 1},
+		{name: "404 environment not found", respond: []resp{{status: 404, json: map[string]string{"detail": "Environment(s) not found: production"}}}, wantErr: `environment "production" not found`},
+		{name: "429 is not retried", respond: []resp{{status: 429, json: map[string]string{"detail": "Request was throttled."}, retryAfter: "120"}}, wantErr: "Retry-After: 120", wantReqs: 1},
+		{name: "502 then 200 is retried once", respond: []resp{{status: 502, html: true}, {status: 200}}, wantReqs: 2},
+		{name: "503 twice gives up after one retry", respond: []resp{{status: 503, html: true}}, wantErr: "HTTP 503 Service Unavailable", wantReqs: 2},
+		{name: "other 4xx is not retried", respond: []resp{{status: 409, json: map[string]string{"detail": "Conflict."}}}, wantErr: "HTTP 409", wantReqs: 1},
+		{name: "non-JSON error body", respond: []resp{{status: 500, html: true}}, wantErr: "HTTP 500 Internal Server Error", wantReqs: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -407,7 +416,7 @@ func TestErrorMapping(t *testing.T) {
 	}
 }
 
-func TestProjectNotVisible(t *testing.T) { // U-50
+func TestProjectNotVisible(t *testing.T) {
 	c := newTestClient(t, newFakeAPI(t, defaultParams()...), newTestCaches(), func(s *esv1.SigmaConfigProvider) { s.Project = "restricted-ledger" })
 	_, err := get(t, c, esv1.ExternalSecretDataRemoteRef{Key: "db_password"})
 	if err == nil || !strings.Contains(err.Error(), "not visible to this API key") || !strings.Contains(err.Error(), "grants") {
@@ -415,7 +424,7 @@ func TestProjectNotVisible(t *testing.T) { // U-50
 	}
 }
 
-func TestTagNotFound(t *testing.T) { // U-58
+func TestTagNotFound(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	c := newTestClient(t, f, newTestCaches(), nil)
 	_, err := get(t, c, esv1.ExternalSecretDataRemoteRef{Key: "feature_flags", Version: "v1"})
@@ -424,7 +433,7 @@ func TestTagNotFound(t *testing.T) { // U-58
 	}
 }
 
-func TestStaleProjectIDIsResolvedAgain(t *testing.T) { // U-59
+func TestStaleProjectIDIsResolvedAgain(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	caches := newTestCaches()
 	c := newTestClient(t, f, caches, nil)
@@ -445,14 +454,14 @@ func TestStaleProjectIDIsResolvedAgain(t *testing.T) { // U-59
 	}
 }
 
-func TestTemplateErrorFallback(t *testing.T) { // U-60, U-61, U-78
+func TestTemplateErrorFallback(t *testing.T) {
 	params := append(defaultParams(), fakeParam{name: "pool_size", template: true})
 	f := newFakeAPI(t, params...)
 	caches := newTestCaches()
 	c := newTestClient(t, f, caches, nil)
 	bulkPath := "/api/v1/projects/" + testProjectID + "/parameters/"
 
-	// A healthy key is still readable through the by-name fallback (P-17).
+	// A healthy key is still readable through the by-name fallback.
 	got, err := get(t, c, esv1.ExternalSecretDataRemoteRef{Key: "db_password"})
 	if err != nil || string(got) != dbPassword {
 		t.Fatalf("healthy key: got %q, %v", got, err)
@@ -464,7 +473,7 @@ func TestTemplateErrorFallback(t *testing.T) { // U-60, U-61, U-78
 	}
 	assertNoLeak(t, err)
 
-	// U-78: within 30 s the failed bulk and both by-name results come from the cache.
+	// Within 30 s the failed bulk and both by-name results come from the cache.
 	n := f.count(bulkPath)
 	for range 3 {
 		_, _ = get(t, c, esv1.ExternalSecretDataRemoteRef{Key: "db_password"})
@@ -483,7 +492,7 @@ func TestTemplateErrorFallback(t *testing.T) { // U-60, U-61, U-78
 	}
 }
 
-func TestTimeoutRetriesOnce(t *testing.T) { // U-66
+func TestTimeoutRetriesOnce(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	release := make(chan struct{})
 	t.Cleanup(func() { close(release) })
@@ -515,7 +524,7 @@ func TestTimeoutRetriesOnce(t *testing.T) { // U-66
 
 // --- 2.5 Cache ---
 
-func TestCacheSharesOneBulkRequest(t *testing.T) { // U-70, U-72, U-73, U-76
+func TestCacheSharesOneBulkRequest(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	caches := newTestCaches()
 	bulkPath := "/api/v1/projects/" + testProjectID + "/parameters/"
@@ -543,7 +552,7 @@ func TestCacheSharesOneBulkRequest(t *testing.T) { // U-70, U-72, U-73, U-76
 	}
 }
 
-func TestCacheKeysAreSeparate(t *testing.T) { // U-74
+func TestCacheKeysAreSeparate(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	caches := newTestCaches()
 	bulkPath := "/api/v1/projects/" + testProjectID + "/parameters/"
@@ -566,7 +575,7 @@ func TestCacheKeysAreSeparate(t *testing.T) { // U-74
 	}
 }
 
-func TestCacheKeyHoldsNoAPIKey(t *testing.T) { // U-75
+func TestCacheKeyHoldsNoAPIKey(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	caches := newTestCaches()
 	c := newTestClient(t, f, caches, nil)
@@ -583,7 +592,7 @@ func TestCacheKeyHoldsNoAPIKey(t *testing.T) { // U-75
 	}
 }
 
-func TestConcurrentMissesShareOneFetch(t *testing.T) { // U-77
+func TestConcurrentMissesShareOneFetch(t *testing.T) {
 	f := newFakeAPI(t, defaultParams()...)
 	caches := newTestCaches()
 	gate := make(chan struct{})
@@ -625,7 +634,7 @@ func TestCancelledFetchIsNotCached(t *testing.T) {
 
 // --- 2.6 Secrets never leak ---
 
-// assertNoLeak checks an error message for the API key and every fixture value (U-80).
+// assertNoLeak checks an error message for the API key and every fixture value.
 func assertNoLeak(t *testing.T, err error) {
 	t.Helper()
 	if err == nil {

@@ -69,8 +69,8 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		return v
 	}
 
-	singleKey := func(id, name string) {
-		It(id+": reads "+name, func() {
+	singleKey := func(what, name string) {
+		It("reads "+name+": "+what, func() {
 			want := expect(payments, production, "", name)
 			createStore(f, cfg, storeOpts{project: payments, environment: production, apiKey: cfg.apiKey})
 			createExternalSecret(f, []esv1.ExternalSecretData{dataRef("value", name, "", "")}, nil, "", 0)
@@ -78,12 +78,12 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		})
 	}
 
-	singleKey("P-01 value set in the environment", "db_password")
-	singleKey("P-02 inherited from the parent environment", "region")
-	singleKey("P-03 inherited from the dependency project", "shared_api_token")
-	singleKey("P-04 child project override wins", "log_level")
+	singleKey("value set in the environment", "db_password")
+	singleKey("inherited from the parent environment", "region")
+	singleKey("inherited from the dependency project", "shared_api_token")
+	singleKey("child project override wins", "log_level")
 
-	It("P-05: reads one property of a JSON value", func() {
+	It("reads one property of a JSON value", func() {
 		raw := expect(payments, production, "", "stripe")
 		var obj map[string]any
 		Expect(json.Unmarshal([]byte(*raw), &obj)).To(Succeed(), "stripe is not a JSON object")
@@ -94,7 +94,7 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		waitForSecret(f, syncTimeout, "stripe.secret_key", func(d map[string][]byte) bool { return equalTo(&field)(d["value"]) })
 	})
 
-	It("P-06: extracts every field of a JSON value", func() {
+	It("extracts every field of a JSON value", func() {
 		raw := expect(payments, production, "", "stripe")
 		var obj map[string]json.RawMessage
 		Expect(json.Unmarshal([]byte(*raw), &obj)).To(Succeed(), "stripe is not a JSON object")
@@ -118,7 +118,7 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		})
 	})
 
-	It("P-07: names a parameter whose template fails, via the by-name fallback", func() {
+	It("names a parameter whose template fails, via the by-name fallback", func() {
 		start := time.Now()
 		createStore(f, cfg, storeOpts{project: templateErrs, environment: production, apiKey: cfg.apiKey})
 		createExternalSecret(f, []esv1.ExternalSecretData{dataRef("value", "pool_size", "", "")}, nil, "", 0)
@@ -126,7 +126,7 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		waitForControllerLog(f, start, `parameter \"pool_size\"`, "failed to evaluate")
 	})
 
-	It("P-08: a parameter with no value in the environment is missing, not empty", func() {
+	It("a parameter with no value in the environment is missing, not empty", func() {
 		createStore(f, cfg, storeOpts{project: payments, environment: production, apiKey: cfg.apiKey})
 		createExternalSecret(f, []esv1.ExternalSecretData{
 			dataRef("present", "db_password", "", ""),
@@ -138,28 +138,28 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		})
 	})
 
-	It("P-09: reads a value at a tag through remoteRef.version", func() {
+	It("reads a value at a tag through remoteRef.version", func() {
 		want := expect(payments, production, oldTag, "feature_flags")
 		createStore(f, cfg, storeOpts{project: payments, environment: production, apiKey: cfg.apiKey})
 		createExternalSecret(f, []esv1.ExternalSecretData{dataRef("value", "feature_flags", "", oldTag)}, nil, "", 0)
 		waitForSecret(f, syncTimeout, "feature_flags at "+oldTag, func(d map[string][]byte) bool { return equalTo(want)(d["value"]) })
 	})
 
-	It("P-10: an unknown store tag makes the store not ready and is named", func() {
+	It("an unknown store tag makes the store not ready and is named", func() {
 		start := time.Now()
 		createStore(f, cfg, storeOpts{project: payments, environment: production, tag: "no-such-tag", apiKey: cfg.apiKey})
 		waitStoreNotReady(f)
 		waitForControllerLog(f, start, `tag \"no-such-tag\" not found`)
 	})
 
-	It("P-11: a key without a grant cannot see an access-controlled project", func() {
+	It("a key without a grant cannot see an access-controlled project", func() {
 		start := time.Now()
 		createStore(f, cfg, storeOpts{project: restricted, environment: production, apiKey: cfg.noGrantKey})
 		waitStoreNotReady(f)
 		waitForControllerLog(f, start, "not found or not visible to this API key")
 	})
 
-	It("P-12: finds parameters by name regexp", func() {
+	It("finds parameters by name regexp", func() {
 		createStore(f, cfg, storeOpts{project: payments, environment: production, apiKey: cfg.apiKey})
 		createExternalSecret(f, nil, []esv1.ExternalSecretDataFromRemoteRef{{Find: &esv1.ExternalSecretFind{Name: &esv1.FindName{RegExp: "^db_"}}}}, "", 0)
 		wants := map[string]*string{}
@@ -182,7 +182,7 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		})
 	})
 
-	It("P-13: a template is returned rendered", func() {
+	It("a template is returned rendered", func() {
 		want := expect(payments, production, "", "db_url")
 		host := expect(payments, production, "", "db_host")
 		Expect(bytes.Contains([]byte(*want), []byte(*host))).To(BeTrue(), "seed: db_url does not contain db_host")
@@ -191,7 +191,7 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		waitForSecret(f, syncTimeout, "rendered db_url", func(d map[string][]byte) bool { return equalTo(want)(d["value"]) })
 	})
 
-	It("P-14: an integer parameter arrives as the exact string", func() {
+	It("an integer parameter arrives as the exact string", func() {
 		want := expect(payments, production, "", "max_connections")
 		Expect(regexp.MustCompile(`^-?\d+$`).MatchString(*want)).To(BeTrue(), "seed: max_connections is not an integer string")
 		createStore(f, cfg, storeOpts{project: payments, environment: production, apiKey: cfg.apiKey})
@@ -199,7 +199,7 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		waitForSecret(f, syncTimeout, "max_connections", func(d map[string][]byte) bool { return equalTo(want)(d["value"]) })
 	})
 
-	It("P-15: a changed value reaches the Secret", func() {
+	It("a changed value reaches the Secret", func() {
 		ctx := GinkgoT().Context()
 		createStore(f, cfg, storeOpts{project: payments, environment: development, apiKey: cfg.apiKey})
 		createExternalSecret(f, []esv1.ExternalSecretData{dataRef("value", "e2e_scratch", "", "")}, nil, esv1.DeletionPolicyDelete, 15*time.Second)
@@ -212,7 +212,7 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		})
 	})
 
-	It("P-16: a bad key makes the store not ready, and the key is not logged", func() {
+	It("a bad key makes the store not ready, and the key is not logged", func() {
 		start := time.Now()
 		badKey := "e2e" + randomHex(4) + "." + randomHex(24) // right shape, never issued
 		createStore(f, cfg, storeOpts{project: payments, environment: production, apiKey: badKey})
@@ -221,14 +221,14 @@ var _ = Describe("[sigmaconfig]", Label("sigmaconfig"), Ordered, func() {
 		Expect(controllerLogContains(f, start, badKey)).To(BeFalse(), "the API key appears in the controller log")
 	})
 
-	It("P-17: a healthy key in a project with a broken template still syncs", func() {
+	It("a healthy key in a project with a broken template still syncs", func() {
 		want := expect(templateErrs, production, "", "healthy_value")
 		createStore(f, cfg, storeOpts{project: templateErrs, environment: production, apiKey: cfg.apiKey})
 		createExternalSecret(f, []esv1.ExternalSecretData{dataRef("value", "healthy_value", "", "")}, nil, "", 0)
 		waitForSecret(f, syncTimeout, "healthy_value", func(d map[string][]byte) bool { return equalTo(want)(d["value"]) })
 	})
 
-	It("P-18: a bulk read that hits a broken template fails and leaves the Secret as it was", func() {
+	It("a bulk read that hits a broken template fails and leaves the Secret as it was", func() {
 		want := expect(templateErrs, production, "", "healthy_value")
 		createStore(f, cfg, storeOpts{project: templateErrs, environment: production, apiKey: cfg.apiKey})
 		// First sync a Secret, then point the same ExternalSecret at a bulk read of the project.

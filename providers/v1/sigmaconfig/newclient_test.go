@@ -75,7 +75,7 @@ func resetSharedCaches(t *testing.T) {
 	t.Cleanup(func() { sharedSnapshots, sharedProjectIDs = oldSnap, oldIDs })
 }
 
-func TestNewClientReadsKeyAndTrustsCABundle(t *testing.T) { // U-01, U-83
+func TestNewClientReadsKeyAndTrustsCABundle(t *testing.T) {
 	resetSharedCaches(t)
 	f := newFakeAPI(t, defaultParams()...)
 	kube := kubeWith(apiKeySecret()).Build()
@@ -94,8 +94,8 @@ func TestNewClientReadsKeyAndTrustsCABundle(t *testing.T) { // U-01, U-83
 	}
 }
 
-// U-85: the fake server offers HTTP/2. The client must negotiate HTTP/1.1, because its
-// transport cannot read HTTP/2 frames (staging answered P-01 with an HTTP/2 SETTINGS frame).
+// The fake server offers HTTP/2. The client must negotiate HTTP/1.1, because its transport
+// cannot read HTTP/2 frames: an HTTP/2 server would answer with a SETTINGS frame it cannot parse.
 func TestNewClientNegotiatesHTTP1WithHTTP2Server(t *testing.T) {
 	resetSharedCaches(t)
 	f := newFakeAPI(t, defaultParams()...)
@@ -115,7 +115,7 @@ func TestNewClientNegotiatesHTTP1WithHTTP2Server(t *testing.T) {
 	}
 }
 
-// U-85: with or without a CA, the client offers only http/1.1 in ALPN. Without a CA the
+// With or without a CA, the client offers only http/1.1 in ALPN. Without a CA the
 // fake server's certificate is untrusted, so this checks the transport's TLS settings.
 func TestHTTPClientOffersOnlyHTTP1(t *testing.T) {
 	f := newFakeAPI(t)
@@ -143,7 +143,7 @@ func TestHTTPClientOffersOnlyHTTP1(t *testing.T) {
 	}
 }
 
-func TestNewClientRejectsUntrustedServer(t *testing.T) { // U-83
+func TestNewClientRejectsUntrustedServer(t *testing.T) {
 	resetSharedCaches(t)
 	f := newFakeAPI(t, defaultParams()...)
 	sc, err := NewProvider().NewClient(context.Background(), storeFor(f, nil), kubeWith(apiKeySecret()).Build(), "default")
@@ -159,7 +159,7 @@ func TestNewClientRejectsUntrustedServer(t *testing.T) { // U-83
 	}
 }
 
-func TestNewClientCAProvider(t *testing.T) { // U-84
+func TestNewClientCAProvider(t *testing.T) {
 	resetSharedCaches(t)
 	f := newFakeAPI(t, defaultParams()...)
 	caSecret := &corev1.Secret{
@@ -195,7 +195,7 @@ func TestNewClientMissingKeySecret(t *testing.T) {
 	}
 }
 
-func TestNoInsecureOption(t *testing.T) { // U-82
+func TestNoInsecureOption(t *testing.T) {
 	typ := reflect.TypeFor[esv1.SigmaConfigProvider]()
 	for field := range typ.Fields() {
 		name := strings.ToLower(field.Name)
